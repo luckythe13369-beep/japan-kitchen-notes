@@ -96,3 +96,11 @@ summary{font-weight:700;cursor:pointer;color:var(--navy)}
 .more-l{display:inline-block;margin-top:10px;font-weight:700;color:var(--red-d);font-size:14px}
 .bf{font-size:15px}
 .more{margin-top:32px}
+.hero-img{margin:18px 0 8px}
+.hero-img img{width:100%;height:auto;border-radius:18px;display:block;aspect-ratio:16/9;object-fit:cover}
+.hero-img figcaption{font-size:11px;color:var(--mute);margin-top:4px}
+.gimg{max-width:none;width:calc(100% + 44px);margin:-20px -22px 4px;height:auto;aspect-ratio:16/9;object-fit:cover;border-radius:18px 18px 0 0;display:block}
+.gcard{overflow:hidden}
+.mini.pic{padding:0;overflow:hidden}
+.mini.pic img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block}
+.mini.pic span{padding:10px 14px 14px}

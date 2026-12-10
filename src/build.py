@@ -45,7 +45,7 @@ def icon(name, cls="icon"):
 
 ONIGIRI = '''<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 8c4 0 7 3 9 6l14 26c3 6-1 14-9 14H18c-8 0-12-8-9-14l14-26c2-3 5-6 9-6z" fill="#fff"/><rect x="22" y="38" width="20" height="16" rx="2" fill="#1c2630"/><circle cx="26" cy="31" r="2.4" fill="#1c2630"/><circle cx="38" cy="31" r="2.4" fill="#1c2630"/></svg>'''
 
-def page(path, title, desc, body, extra_head="", depth=0):
+def page(path, title, desc, body, extra_head="", depth=0, og=None):
     root = "../" * depth
     canon = B + "/" + path
     t = f'''<!DOCTYPE html>
@@ -60,7 +60,7 @@ def page(path, title, desc, body, extra_head="", depth=0):
 <meta property="og:title" content="{html.escape(title)}">
 <meta property="og:description" content="{html.escape(desc)}">
 <meta property="og:url" content="{canon}">
-<meta property="og:image" content="{B}/assets/og.png">
+<meta property="og:image" content="{og or (B + "/assets/og.png")}">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:site" content="@JPKitchenNotes">
 <link rel="icon" href="{root}assets/icon.png">
@@ -139,6 +139,7 @@ def article():
   <h1>{html.escape(a["title"])}</h1>
   <p class="meta">Updated {a["updated"]} · By Japan Kitchen Notes, based in Japan</p>
   <p class="adnote">This post contains affiliate links. <a href="../disclosure/">Learn more</a>.</p>
+  {hero_img("storage", a["title"], "../")}
   {"".join(f"<p class='lead'>{p}</p>" if j == 0 else f"<p>{p}</p>" for j, p in enumerate(a["intro"]))}
   <div class="toc"><p>Quick picks</p><table class="quick">{quick}</table></div>
   <section class="choose"><h2>How to choose Japanese kitchen gadgets</h2><ul>{choose}</ul></section>
@@ -228,6 +229,13 @@ def extras():
     open(os.path.join(OUT, "404.html"), "w").write(t); shutil.rmtree(os.path.join(OUT, "_404"))
 
 
+IMG = {"japanese-kitchen-knives": "knives", "japanese-rice-cookers": "rice", "japanese-kitchen-storage": "storage",
+       "japanese-bento-boxes": "bento", "japanese-kitchen-gadgets-prep": "prep", "japanese-cleaning-tools": "cleaning",
+       "japanese-luxury-kitchen-gifts": "luxury", "japanese-luxury-skincare": "skincare"}
+
+def hero_img(name, alt, root):
+    return f'<figure class="hero-img"><img src="{root}assets/img/{name}.jpg" alt="{html.escape(alt)}" width="800" height="450"><figcaption>AI-generated illustration. Not the exact products listed.</figcaption></figure>'
+
 def genre_page(g):
     items = g["items"]
     quick = "".join(f'<tr><td class="rk">{i}</td><td><a href="#p{i}">{html.escape(it[0])}</a></td><td><span class="badge">{html.escape(it[2])}</span></td></tr>' for i, it in enumerate(items, 1))
@@ -243,7 +251,7 @@ def genre_page(g):
   <p class="buy"><a class="btn amz" href="{amazon_url(it[6])}" rel="sponsored nofollow noopener" target="_blank">Check price on Amazon</a></p>
 </section>''' for i, it in enumerate(items, 1))
     final = "".join(f'<tr><td class="rk">{i}</td><td><strong>{html.escape(it[0])}</strong><br><span class="badge">{html.escape(it[2])}</span></td><td>{html.escape(it[4])}</td><td>{html.escape(it[5])}</td><td><a class="btn amz sm" href="{amazon_url(it[6])}" rel="sponsored nofollow noopener" target="_blank">Amazon</a></td></tr>' for i, it in enumerate(items, 1))
-    others = "".join(f'<a class="mini" href="../{o["slug"]}/">{icon(o["icon"])}<span>Top 5 {html.escape(o["short"])}</span></a>' for o in GENRES if o is not g)
+    others = "".join(f'<a class="mini pic" href="../{o["slug"]}/"><img src="../assets/img/{IMG[o["slug"]]}.jpg" alt="" loading="lazy"><span>Top 5 {html.escape(o["short"])}</span></a>' for o in GENRES if o is not g)
     ld = {"@context": "https://schema.org", "@graph": [
         {"@type": "Article", "headline": g["title"], "dateModified": ARTICLE["updated"], "datePublished": ARTICLE["updated"], "image": B + "/assets/og.png",
          "author": {"@type": "Organization", "name": SITE["name"], "url": B + "/"}},
@@ -254,6 +262,7 @@ def genre_page(g):
   <h1>{html.escape(g["title"])}</h1>
   <p class="meta">Updated {ARTICLE["updated"]} · Picked by Japan Kitchen Notes, based in Japan</p>
   <p class="adnote">This post contains affiliate links. <a href="../disclosure/">Learn more</a>.</p>
+  {hero_img(IMG[g["slug"]], g["title"], "../")}
   <p class="lead">{html.escape(g["intro"])}</p>
   <div class="toc"><p>The Top 5 at a glance</p><table class="quick">{quick}</table></div>
   {cards}
@@ -263,7 +272,7 @@ def genre_page(g):
   <div class="know"><strong>Good to know:</strong> {html.escape(g["tip"])}</div>
   <section class="more"><h2>More Japan's Top 5</h2><div class="grid">{others}</div></section>
 </article>'''
-    page(g["slug"] + "/", g["title"] + " | Japan Kitchen Notes", g["intro"][:155], body,
+    page(g["slug"] + "/", g["title"] + " | Japan Kitchen Notes", g["intro"][:155], body, og=f'{B}/assets/img/{IMG[g["slug"]]}.jpg',
          extra_head=f'<script type="application/ld+json">{json.dumps(ld)}</script>', depth=1)
 
 def home2():
@@ -272,7 +281,7 @@ def home2():
     label = {"Kitchen": "Kitchen", "Home": "Home & Storage", "Luxury": "Luxury & Gifts"}
     secs = ""
     for k in ["Kitchen", "Home", "Luxury"]:
-        cards = "".join(f'''<a class="gcard" href="{g["slug"]}/"><div class="gicon">{icon(g["icon"])}</div><p class="gk">Japan's Top 5</p><h3>{html.escape(g["short"])}</h3><ol>{"".join(f"<li>{html.escape(it[0])}</li>" for it in g["items"][:3])}</ol><span class="more-l">See all 5 →</span></a>''' for g in groups[k])
+        cards = "".join(f'''<a class="gcard" href="{g["slug"]}/"><img class="gimg" src="assets/img/{IMG[g["slug"]]}.jpg" alt="" loading="lazy" width="800" height="450"><p class="gk">Japan's Top 5</p><h3>{html.escape(g["short"])}</h3><ol>{"".join(f"<li>{html.escape(it[0])}</li>" for it in g["items"][:3])}</ol><span class="more-l">See all 5 →</span></a>''' for g in groups[k])
         secs += f'<section class="wrap"><h2 class="sec">{label[k]}</h2><div class="ggrid">{cards}</div></section>'
     body = f'''
 <section class="hero">
