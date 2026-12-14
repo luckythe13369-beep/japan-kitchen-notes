@@ -4,7 +4,7 @@ import sys, os, shutil, json, html, re
 from urllib.parse import quote_plus
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from content import SITE, ARTICLE, RANKING, HOW_TO_CHOOSE
-from genres import GENRES
+from genres import GENRES, KANJI, CONSIDER
 
 OUT = sys.argv[1]
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -43,7 +43,9 @@ IC = {
 def icon(name, cls="icon"):
     return f'<svg class="{cls}" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{IC[name]}</svg>'
 
-ONIGIRI = '''<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 8c4 0 7 3 9 6l14 26c3 6-1 14-9 14H18c-8 0-12-8-9-14l14-26c2-3 5-6 9-6z" fill="#fff"/><rect x="22" y="38" width="20" height="16" rx="2" fill="#1c2630"/><circle cx="26" cy="31" r="2.4" fill="#1c2630"/><circle cx="38" cy="31" r="2.4" fill="#1c2630"/></svg>'''
+SEAL = '''<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="3" y="3" width="58" height="58" rx="7" fill="#B5352A"/><rect x="8" y="8" width="48" height="48" rx="4" fill="none" stroke="#F5F1E8" stroke-width="1.6" opacity=".85"/><text x="32" y="30" text-anchor="middle" font-family="'Shippori Mincho',serif" font-size="19" font-weight="700" fill="#F5F1E8">台</text><text x="32" y="51" text-anchor="middle" font-family="'Shippori Mincho',serif" font-size="19" font-weight="700" fill="#F5F1E8">所</text></svg>'''
+FONTS = '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=DM+Sans:wght@400;500;600&family=Shippori+Mincho:wght@500;700&display=swap">'
+CHECKED = "December 2026"
 
 def page(path, title, desc, body, extra_head="", depth=0, og=None):
     root = "../" * depth
@@ -64,13 +66,15 @@ def page(path, title, desc, body, extra_head="", depth=0, og=None):
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:site" content="@JPKitchenNotes">
 <link rel="icon" href="{root}assets/icon.png">
+{FONTS}
+<meta name="theme-color" content="#1F1E1B">
 <link rel="stylesheet" href="{root}assets/style.css">
 {extra_head}
 </head>
 <body>
 <header class="site-header">
   <div class="wrap bar">
-    <a class="brand" href="{root}./">{ONIGIRI}<span>Japan Kitchen Notes</span></a>
+    <a class="brand" href="{root}./">{SEAL}<span>Japan Kitchen Notes</span></a>
     <nav><a href="{root}#top5">Top 5 Rankings</a><a href="{root}about/">About</a><a href="{SITE["x"]}" rel="me">X</a></nav>
   </div>
 </header>
@@ -79,9 +83,10 @@ def page(path, title, desc, body, extra_head="", depth=0, og=None):
 </main>
 <footer class="site-footer">
   <div class="wrap">
+    <p class="fbrand">{SEAL}<span>Japan Kitchen Notes · The Art of Japanese Everyday Living</span></p>
     <p class="disc">Some links on this site go to Amazon. Japan Kitchen Notes may earn a commission from qualifying purchases made through them, at no extra cost to you. <a href="{root}disclosure/">Disclosure</a></p>
     <p><a href="{root}about/">About</a> · <a href="{root}privacy/">Privacy Policy</a> · <a href="{root}disclosure/">Affiliate Disclosure</a> · <a href="{SITE["x"]}">@JPKitchenNotes</a></p>
-    <p class="small">© 2026 Japan Kitchen Notes. Illustrations are original. Product names are trademarks of their owners.</p>
+    <p class="small">© 2026 Japan Kitchen Notes. Illustrations are original or AI-generated and labeled. Product names are trademarks of their owners.</p>
   </div>
 </footer>
 </body>
@@ -194,9 +199,9 @@ def simple(path, title, desc, inner):
 
 def legal():
     simple("about/", "About", "About Japan Kitchen Notes, a site about Japanese kitchen tools and storage ideas, written from Japan.", f'''
-<p class="lead">Japan Kitchen Notes is a small site about the kitchen tools, storage ideas and everyday habits that make Japanese homes work.</p>
+<p class="lead">Japan Kitchen Notes is a small, independent guide to the art of Japanese everyday living: the kitchen tools, quiet storage, crafted gifts and skincare that make Japanese homes work.</p>
 <p>It is run by a person living in Japan who noticed that the things locals take for granted, like rice paddles that stand up, racks that stick to the fridge, and long cooking chopsticks, often surprise people abroad.</p>
-<p>Our guides explain what a tool does, why it is popular in Japan and who it suits. We describe products based on how they are commonly used in Japan and on manufacturer information. When we have personally used something, we say so; we never invent reviews or test results.</p>
+<h2>How we choose</h2><p>Each collection has five picks. We look for items that are widely used or easy to find in Japan, available from Amazon.com, and genuinely useful day to day. Every pick lists who it suits and one honest thing to consider before buying, and we flag differences for US homes such as voltage and sizing.</p><p>Our guides explain what a tool does, why it is popular in Japan and who it suits. We describe products based on how they are commonly used in Japan and on manufacturer information. When we have personally used something, we say so; we never invent reviews or test results.</p>
 <p>Find us on X at <a href="{SITE["x"]}">@JPKitchenNotes</a>, where we post short videos and tips. You can also reach us there by direct message.</p>''')
     simple("disclosure/", "Affiliate Disclosure", "How Japan Kitchen Notes earns money.", '''
 <p>Japan Kitchen Notes is reader-supported. Some links on this site go to Amazon and other retailers. If you buy something through one of those links, we may earn a small commission at no extra cost to you.</p>
@@ -236,6 +241,8 @@ IMG = {"japanese-kitchen-knives": "knives", "japanese-rice-cookers": "rice", "ja
 def hero_img(name, alt, root):
     return f'<figure class="hero-img"><img src="{root}assets/img/{name}.jpg" alt="{html.escape(alt)}" width="800" height="450"><figcaption>AI-generated illustration. Not the exact products listed.</figcaption></figure>'
 
+AUTHOR = f'<section class="author">{SEAL}<div><h2>A note from Japan</h2><p>Japan Kitchen Notes is curated by a writer who lives in Japan. Picks are based on research into what is popular here, availability for US shoppers, reputation and features. We do not claim to have personally tested every item, and we never invent reviews or star ratings. Please check the retailer listing for current details before you buy.</p></div></section>'
+
 def genre_page(g):
     items = g["items"]
     quick = "".join(f'<tr><td class="rk">{i}</td><td><a href="#p{i}">{html.escape(it[0])}</a></td><td><span class="badge">{html.escape(it[2])}</span></td></tr>' for i, it in enumerate(items, 1))
@@ -248,6 +255,7 @@ def genre_page(g):
   </div>
   <p>{html.escape(it[3])}</p>
   <p class="bf"><strong>Best for:</strong> {html.escape(it[4])}</p>
+  <p class="consider"><strong>Consider:</strong> {html.escape(CONSIDER[it[0]])}</p>
   <p class="buy"><a class="btn amz" href="{amazon_url(it[6])}" rel="sponsored nofollow noopener" target="_blank">Check price on Amazon</a></p>
 </section>''' for i, it in enumerate(items, 1))
     final = "".join(f'<tr><td class="rk">{i}</td><td><strong>{html.escape(it[0])}</strong><br><span class="badge">{html.escape(it[2])}</span></td><td>{html.escape(it[4])}</td><td>{html.escape(it[5])}</td><td><a class="btn amz sm" href="{amazon_url(it[6])}" rel="sponsored nofollow noopener" target="_blank">Amazon</a></td></tr>' for i, it in enumerate(items, 1))
@@ -260,16 +268,18 @@ def genre_page(g):
 <article class="wrap narrow post">
   <p class="eyebrow">Japan's Top 5 · {html.escape(g["group"])}</p>
   <h1>{html.escape(g["title"])}</h1>
-  <p class="meta">Updated {ARTICLE["updated"]} · Picked by Japan Kitchen Notes, based in Japan</p>
+  <p class="meta">Last checked {CHECKED} · Curated in Japan by Japan Kitchen Notes</p>
   <p class="adnote">This post contains affiliate links. <a href="../disclosure/">Learn more</a>.</p>
   {hero_img(IMG[g["slug"]], g["title"], "../")}
   <p class="lead">{html.escape(g["intro"])}</p>
+  <div class="criteria"><h2>How we chose</h2><ul><li>Widely used or easy to find in Japanese homes and stores</li><li>Available to ship from Amazon.com</li><li>Clear everyday benefit, with honest trade-offs noted</li><li>US-friendly: we flag voltage, sizing and care differences</li></ul></div>
   <div class="toc"><p>The Top 5 at a glance</p><table class="quick">{quick}</table></div>
   {cards}
   <section class="ranking" id="ranking"><h2>Final ranking: {html.escape(g["short"])}</h2>
   <div class="tablewrap"><table class="rank"><thead><tr><th>#</th><th>Product</th><th>Best for</th><th>Why buy it</th><th></th></tr></thead><tbody>{final}</tbody></table></div>
   <p class="small-note">Editorial picks by Japan Kitchen Notes, based on what is popular and widely used in Japan and available on Amazon.com. Not a sales ranking. No product was sent to us for free.</p></section>
   <div class="know"><strong>Good to know:</strong> {html.escape(g["tip"])}</div>
+  {AUTHOR}
   <section class="more"><h2>More Japan's Top 5</h2><div class="grid">{others}</div></section>
 </article>'''
     page(g["slug"] + "/", g["title"] + " | Japan Kitchen Notes", g["intro"][:155], body, og=f'{B}/assets/img/{IMG[g["slug"]]}.jpg',
@@ -278,33 +288,42 @@ def genre_page(g):
 def home2():
     groups = {}
     for g in GENRES: groups.setdefault(g["group"], []).append(g)
-    label = {"Kitchen": "Kitchen", "Home": "Home & Storage", "Luxury": "Luxury & Gifts"}
+    label = {"Kitchen": ("Kitchen", "台所", "Knives, rice, bento and everyday prep tools."),
+             "Home": ("Home & Storage", "暮らし", "Small-space storage and the cleaning tools Japanese homes swear by."),
+             "Luxury": ("Luxury & Gifts", "贈物", "Crafted pieces and J-beauty worth giving, or keeping.")}
     secs = ""
     for k in ["Kitchen", "Home", "Luxury"]:
-        cards = "".join(f'''<a class="gcard" href="{g["slug"]}/"><img class="gimg" src="assets/img/{IMG[g["slug"]]}.jpg" alt="" loading="lazy" width="800" height="450"><p class="gk">Japan's Top 5</p><h3>{html.escape(g["short"])}</h3><ol>{"".join(f"<li>{html.escape(it[0])}</li>" for it in g["items"][:3])}</ol><span class="more-l">See all 5 →</span></a>''' for g in groups[k])
-        secs += f'<section class="wrap"><h2 class="sec">{label[k]}</h2><div class="ggrid">{cards}</div></section>'
+        cards = "".join(f'''<a class="gcard" href="{g["slug"]}/"><img class="gimg" src="assets/img/{IMG[g["slug"]]}.jpg" alt="" loading="lazy" width="800" height="450"><div class="gbody"><p class="gk"><span class="jp">{KANJI[g["slug"]]}</span> Japan's Top 5</p><h3>{html.escape(g["short"])}</h3><ol>{"".join(f"<li>{html.escape(it[0])}</li>" for it in g["items"][:3])}</ol><span class="more-l">See all five →</span></div></a>''' for g in groups[k])
+        t, jp, sub = label[k]
+        secs += f'<section class="wrap"><h2 class="sec"><span class="jp">{jp}</span>{t}</h2><p class="sec-sub">{sub}</p><div class="ggrid">{cards}</div></section>'
     body = f'''
 <section class="hero">
+  <div class="kanji" aria-hidden="true">日々の道具</div>
   <div class="wrap">
-    <p class="eyebrow light">Picked from Japanese homes</p>
-    <h1>Japan's Top 5.<br>No endless scrolling.</h1>
-    <p class="sub">Short rankings of the kitchen tools, storage gadgets and luxury goods Japanese people actually use. Five picks per category, written from Japan.</p>
-    <a class="btn big" href="{GENRES[0]["slug"]}/">Start with Japanese knives</a>
+    <p class="eyebrow light">The Art of Japanese Everyday Living</p>
+    <h1>A little more <em>Japan</em><br>in everyday life.</h1>
+    <p class="sub">Five Japanese favorites per collection, chosen in Japan: kitchen tools, quiet storage, crafted gifts and J-beauty. No endless scrolling.</p>
+    <a class="btn big" href="#top5">Explore the collections</a>
   </div>
 </section>
+<section class="wrap"><div class="promise">
+  <div><b>Curated in Japan</b><span>Picked from what Japanese homes really use</span></div>
+  <div><b>Honest notes</b><span>Every pick lists a trade-off. No fake reviews</span></div>
+  <div><b>US-friendly</b><span>Voltage, sizing and care differences flagged</span></div>
+</div></section>
 <div id="top5"></div>
 {secs}
 <section class="wrap two">
   <div class="panel">
     <h2>The big list</h2>
-    <p>Want everything in one place? Read <a href="{ARTICLE["slug"]}/">10 Best Japanese Kitchen Gadgets for Small Kitchens</a>, with a full comparison table.</p>
+    <p>Prefer everything in one place? Read <a href="{ARTICLE["slug"]}/">10 Best Japanese Kitchen Gadgets for Small Kitchens</a>, with a full comparison table.</p>
   </div>
   <div class="panel">
-    <h2>How we pick</h2>
-    <p>We live in Japan. We pick products that are popular and widely used here and that you can buy on Amazon.com. We never invent reviews, test results or star ratings. <a href="about/">More about us</a>.</p>
+    <h2>How we choose</h2>
+    <p>We live in Japan and pick items that are popular here and easy to buy on Amazon.com. We note the downsides too, and we never invent reviews, test results or star ratings. <a href="about/">More about us</a>.</p>
   </div>
 </section>'''
-    page("", "Japan Kitchen Notes | Japan's Top 5 Kitchen Tools, Storage & Luxury Picks", "Short Top 5 rankings of the Japanese kitchen tools, storage gadgets and luxury goods Japanese people actually use.", body)
+    page("", "Japan Kitchen Notes | The Art of Japanese Everyday Living: Japan's Top 5 Picks", "Japan's Top 5 kitchen tools, storage ideas, crafted gifts and J-beauty, curated in Japan for shoppers in the US and worldwide.", body)
 
 os.makedirs(OUT, exist_ok=True)
 home2(); article(); legal()
