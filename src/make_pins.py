@@ -7,14 +7,25 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from genres import GENRES
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-F = "/usr/share/fonts/opentype/inter/"
-RED = (232, 58, 48); CREAM = (255, 246, 234); NAVY = (28, 38, 48); WHITE = (255, 255, 255)
+FD = os.environ.get("JKN_FONTS", "/home/user/fonts/")
+WASHI = (245, 241, 232); SUMI = (31, 30, 27); GOLD = (184, 146, 90); GOLDL = (217, 190, 140); SHU = (181, 53, 42); MUTE = (122, 114, 102); PAPER = (251, 248, 242)
 IMG = {"japanese-kitchen-knives": "knives", "japanese-rice-cookers": "rice", "japanese-kitchen-storage": "storage",
        "japanese-bento-boxes": "bento", "japanese-kitchen-gadgets-prep": "prep", "japanese-cleaning-tools": "cleaning",
        "japanese-luxury-kitchen-gifts": "luxury", "japanese-luxury-skincare": "skincare"}
 W, H = 1000, 1500
 
-def font(n, s): return ImageFont.truetype(F + n, s)
+def font(n, s, var=None):
+    f = ImageFont.truetype(FD + n, s)
+    if var: f.set_variation_by_name(var)
+    return f
+
+def seal(sz):
+    im = Image.new("RGBA", (sz, sz), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    d.rounded_rectangle([0, 0, sz - 1, sz - 1], sz // 9, fill=SHU)
+    d.rounded_rectangle([sz * .09, sz * .09, sz * .91, sz * .91], sz // 18, outline=WASHI, width=max(2, sz // 40))
+    f = font("ShipporiMincho-Bold.ttf", int(sz * .34))
+    d.text((sz / 2, sz * .32), "台", font=f, fill=WASHI, anchor="mm"); d.text((sz / 2, sz * .68), "所", font=f, fill=WASHI, anchor="mm")
+    return im
 
 def wrap(d, text, f, maxw):
     out, cur = [], ""
@@ -26,38 +37,36 @@ def wrap(d, text, f, maxw):
     return out
 
 def pin(spec, outdir):
+    from genres import KANJI
     g = next(x for x in GENRES if x["slug"] == spec["slug"])
     lux = g["group"] == "Luxury"
-    bg, accent, ink = ((24, 22, 20), (201, 164, 92), WHITE) if lux else (CREAM, RED, NAVY)
+    bg, ink, sub = (SUMI, WASHI, GOLDL) if lux else (WASHI, SUMI, MUTE)
     im = Image.new("RGB", (W, H), bg); d = ImageDraw.Draw(im)
-    # top band
-    d.rectangle([0, 0, W, 92], fill=accent)
-    d.text((48, 26), "JAPAN'S TOP 5", font=font("InterDisplay-Black.otf", 38), fill=WHITE if not lux else (24, 22, 20))
-    d.text((W - 48, 30), "Japan Kitchen Notes", font=font("InterDisplay-Bold.otf", 30), fill=WHITE if not lux else (24, 22, 20), anchor="ra")
-    # headline
-    y = 130
-    hf = font("InterDisplay-Black.otf", 92)
-    for ln in wrap(d, spec["headline"], hf, W - 96)[:3]:
-        d.text((48, y), ln, font=hf, fill=ink); y += 100
-    sf = font("InterDisplay-Medium.otf", 40)
-    d.text((48, y + 6), spec["subline"], font=sf, fill=accent); y += 70
-    # photo
+    # photo top
     ph = Image.open(os.path.join(HERE, "assets", "img", IMG[g["slug"]] + ".jpg")).convert("RGB")
-    ph = ph.resize((W, int(ph.height * W / ph.width)), Image.LANCZOS)
-    py = max(y + 20, 470)
-    im.paste(ph, (0, py)); py2 = py + ph.height
-    # list
-    y = py2 + 34
-    nf = font("InterDisplay-Black.otf", 40); tf = font("InterDisplay-Bold.otf", 34)
+    ph = ph.resize((int(ph.width * 640 / ph.height), 640), Image.LANCZOS)
+    x0 = (ph.width - W) // 2; ph = ph.crop((x0, 0, x0 + W, 640)); im.paste(ph, (0, 0))
+    s = seal(96); im.paste(s, (W - 48 - 96, 640 - 48), s)
+    # text block
+    y = 690
+    d.text((60, y), KANJI[g["slug"]] + "  ·  JAPAN'S TOP 5", font=font("ShipporiMincho-Bold.ttf", 30), fill=GOLD); y += 62
+    hf = font("Cormorant.ttf", 92, "SemiBold")
+    for ln in wrap(d, spec["headline"], hf, W - 120)[:3]:
+        d.text((60, y), ln, font=hf, fill=ink); y += 92
+    y += 14
+    d.text((60, y), spec["subline"], font=font("DMSans.ttf", 34), fill=sub); y += 64
+    d.line([(60, y), (180, y)], fill=GOLD, width=3); y += 34
+    tf = font("DMSans.ttf", 32); tf.set_variation_by_axes([500]) if False else None
+    nf = font("Cormorant.ttf", 44, "SemiBold")
     for i, it in enumerate(g["items"], 1):
-        d.text((48, y), f"{i}", font=nf, fill=accent)
         name = it[0]
-        while d.textlength(name, font=tf) > W - 150: name = name[:-2]
+        while d.textlength(name, font=tf) > W - 200: name = name[:-2]
         if name != it[0]: name = name.rstrip() + "…"
-        d.text((100, y + 4), name, font=tf, fill=ink); y += 56
+        d.text((60, y - 6), f"0{i}", font=nf, fill=GOLD); d.text((130, y + 2), name, font=tf, fill=ink); y += 58
     # footer
-    d.rectangle([0, H - 84, W, H], fill=NAVY if not lux else accent)
-    d.text((W // 2, H - 42), "See the full ranking  →", font=font("InterDisplay-Bold.otf", 34), fill=WHITE if not lux else (24, 22, 20), anchor="mm")
+    d.line([(60, H - 110), (W - 60, H - 110)], fill=GOLD, width=1)
+    d.text((60, H - 70), "Japan Kitchen Notes", font=font("Cormorant.ttf", 40, "SemiBold"), fill=ink, anchor="lm")
+    d.text((W - 60, H - 70), "See all five  →", font=font("DMSans.ttf", 30), fill=GOLD, anchor="rm")
     os.makedirs(outdir, exist_ok=True)
     p = os.path.join(outdir, f"pin-{IMG[g['slug']]}.jpg")
     im.save(p, quality=88)
