@@ -47,7 +47,7 @@ SEAL = '''<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="3" y="3" width="5
 FONTS = '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=DM+Sans:wght@400;500;600&family=Shippori+Mincho:wght@500;700&display=swap">'
 CHECKED = "December 2026"
 
-def page(path, title, desc, body, extra_head="", depth=0, og=None):
+def page(path, title, desc, body, extra_head="", depth=0, og=None, ogtype="website"):
     root = "../" * depth
     canon = B + "/" + path
     t = f'''<!DOCTYPE html>
@@ -58,7 +58,8 @@ def page(path, title, desc, body, extra_head="", depth=0, og=None):
 <title>{html.escape(title)}</title>
 <meta name="description" content="{html.escape(desc)}">
 <link rel="canonical" href="{canon}">
-<meta property="og:type" content="website">
+<meta property="og:type" content="{ogtype}">
+<meta property="og:site_name" content="Japan Kitchen Notes">
 <meta property="og:title" content="{html.escape(title)}">
 <meta property="og:description" content="{html.escape(desc)}">
 <meta property="og:url" content="{canon}">
@@ -75,7 +76,7 @@ def page(path, title, desc, body, extra_head="", depth=0, og=None):
 <header class="site-header">
   <div class="wrap bar">
     <a class="brand" href="{root}./">{SEAL}<span>Japan Kitchen Notes</span></a>
-    <nav><a href="{root}#top5">Top 5 Rankings</a><a href="{root}about/">About</a><a href="{SITE["x"]}" rel="me">X</a></nav>
+    <nav><a href="{root}#top5">Top 5 Rankings</a><a href="{root}about/">About</a><a href="{SITE["x"]}" rel="me">X</a><a class="nav-pin" href="https://www.pinterest.com/jpkitchennotes_jp/" rel="me">Pinterest</a></nav>
   </div>
 </header>
 <main>
@@ -156,7 +157,7 @@ def article():
   <section class="faq"><h2>FAQ</h2>{faq}</section>
 </article>'''
     page(a["slug"] + "/", a["seo_title"], a["description"], body,
-         extra_head=f'<script type="application/ld+json">{json.dumps(ld)}</script>', depth=1)
+         extra_head=f'<script type="application/ld+json">{json.dumps(ld)}</script>', depth=1, ogtype="article")
 
 def home():
     a = ARTICLE
@@ -239,7 +240,15 @@ IMG = {"japanese-kitchen-knives": "knives", "japanese-rice-cookers": "rice", "ja
        "japanese-luxury-kitchen-gifts": "luxury", "japanese-luxury-skincare": "skincare"}
 
 def hero_img(name, alt, root):
-    return f'<figure class="hero-img"><img src="{root}assets/img/{name}.jpg" alt="{html.escape(alt)}" width="800" height="450"><figcaption>AI-generated illustration. Not the exact products listed.</figcaption></figure>'
+    return f'<figure class="hero-img"><img src="{root}assets/img/{name}.jpg" alt="{html.escape(alt)}" width="800" height="450" data-pin-media="{B}/assets/pins/pin-{name}.jpg" data-pin-description="{html.escape(alt)}"><figcaption>AI-generated illustration. Not the exact products listed.</figcaption></figure>'
+
+def share_bar(url, text, pin_img):
+    q = quote_plus
+    return (f'<div class="share"><span>Share</span>'
+            f'<a class="sh pin" href="https://www.pinterest.com/pin/create/button/?url={q(url)}&media={q(pin_img)}&description={q(text)}" target="_blank" rel="noopener">Save to Pinterest</a>'
+            f'<a class="sh x" href="https://x.com/intent/post?text={q(text)}&url={q(url)}&via=JPKitchenNotes" target="_blank" rel="noopener">Post on X</a></div>')
+
+FOLLOW = f'''<section class="follow"><div><p class="eyebrow">Daily notes from Japan</p><h2>One small Japanese kitchen idea a day</h2><p>Storage tricks, rice habits and the tools Japanese homes actually use, posted on X. Short, useful, no spam.</p></div><a class="btn" href="https://x.com/intent/follow?screen_name=JPKitchenNotes" target="_blank" rel="noopener">Follow @JPKitchenNotes</a></section>'''
 
 AUTHOR = f'<section class="author">{SEAL}<div><h2>A note from Japan</h2><p>Japan Kitchen Notes is curated by a writer who lives in Japan. Picks are based on research into what is popular here, availability for US shoppers, reputation and features. We do not claim to have personally tested every item, and we never invent reviews or star ratings. Please check the retailer listing for current details before you buy.</p></div></section>'
 
@@ -261,17 +270,20 @@ def genre_page(g):
     final = "".join(f'<tr><td class="rk">{i}</td><td><strong>{html.escape(it[0])}</strong><br><span class="badge">{html.escape(it[2])}</span></td><td>{html.escape(it[4])}</td><td>{html.escape(it[5])}</td><td><a class="btn amz sm" href="{amazon_url(it[6])}" rel="sponsored nofollow noopener" target="_blank">Amazon</a></td></tr>' for i, it in enumerate(items, 1))
     others = "".join(f'<a class="mini pic" href="../{o["slug"]}/"><img src="../assets/img/{IMG[o["slug"]]}.jpg" alt="" loading="lazy"><span>Top 5 {html.escape(o["short"])}</span></a>' for o in GENRES if o is not g)
     ld = {"@context": "https://schema.org", "@graph": [
-        {"@type": "Article", "headline": g["title"], "dateModified": ARTICLE["updated"], "datePublished": ARTICLE["updated"], "image": B + "/assets/og.png",
-         "author": {"@type": "Organization", "name": SITE["name"], "url": B + "/"}},
+        {"@type": "Article", "headline": g["title"], "dateModified": ARTICLE["updated"], "datePublished": ARTICLE["updated"], "image": f'{B}/assets/img/{IMG[g["slug"]]}.jpg', "description": g["intro"], "mainEntityOfPage": f'{B}/{g["slug"]}/',
+         "author": {"@type": "Organization", "name": SITE["name"], "url": B + "/"}, "publisher": {"@type": "Organization", "name": SITE["name"], "logo": {"@type": "ImageObject", "url": B + "/assets/icon.png"}}},
+        {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": B + "/"}, {"@type": "ListItem", "position": 2, "name": g["short"], "item": f'{B}/{g["slug"]}/'}]},
         {"@type": "ItemList", "itemListElement": [{"@type": "ListItem", "position": i, "name": it[0], "url": f'{B}/{g["slug"]}/#p{i}'} for i, it in enumerate(items, 1)]}]}
     body = f'''
 <article class="wrap narrow post">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="../">Home</a> › <a href="../#top5">Japan's Top 5</a> › <span>{html.escape(g["short"])}</span></nav>
   <p class="eyebrow">Japan's Top 5 · {html.escape(g["group"])}</p>
   <h1>{html.escape(g["title"])}</h1>
   <p class="meta">Last checked {CHECKED} · Curated in Japan by Japan Kitchen Notes</p>
   <p class="adnote">This post contains affiliate links. <a href="../disclosure/">Learn more</a>.</p>
   {hero_img(IMG[g["slug"]], g["title"], "../")}
   <p class="lead">{html.escape(g["intro"])}</p>
+  {share_bar(f'{B}/{g["slug"]}/', g["title"], f'{B}/assets/pins/pin-{IMG[g["slug"]]}.jpg')}
   <div class="criteria"><h2>How we chose</h2><ul><li>Widely used or easy to find in Japanese homes and stores</li><li>Available to ship from Amazon.com</li><li>Clear everyday benefit, with honest trade-offs noted</li><li>US-friendly: we flag voltage, sizing and care differences</li></ul></div>
   <div class="toc"><p>The Top 5 at a glance</p><table class="quick">{quick}</table></div>
   {cards}
@@ -279,11 +291,13 @@ def genre_page(g):
   <div class="tablewrap"><table class="rank"><thead><tr><th>#</th><th>Product</th><th>Best for</th><th>Why buy it</th><th></th></tr></thead><tbody>{final}</tbody></table></div>
   <p class="small-note">Editorial picks by Japan Kitchen Notes, based on what is popular and widely used in Japan and available on Amazon.com. Not a sales ranking. No product was sent to us for free.</p></section>
   <div class="know"><strong>Good to know:</strong> {html.escape(g["tip"])}</div>
+  {share_bar(f'{B}/{g["slug"]}/', g["title"], f'{B}/assets/pins/pin-{IMG[g["slug"]]}.jpg')}
   {AUTHOR}
+  {FOLLOW}
   <section class="more"><h2>More Japan's Top 5</h2><div class="grid">{others}</div></section>
 </article>'''
     page(g["slug"] + "/", g["title"] + " | Japan Kitchen Notes", g["intro"][:155], body, og=f'{B}/assets/img/{IMG[g["slug"]]}.jpg',
-         extra_head=f'<script type="application/ld+json">{json.dumps(ld)}</script>', depth=1)
+         extra_head=f'<script type="application/ld+json">{json.dumps(ld)}</script>', depth=1, ogtype="article")
 
 def home2():
     groups = {}
@@ -322,8 +336,13 @@ def home2():
     <h2>How we choose</h2>
     <p>We live in Japan and pick items that are popular here and easy to buy on Amazon.com. We note the downsides too, and we never invent reviews, test results or star ratings. <a href="about/">More about us</a>.</p>
   </div>
-</section>'''
-    page("", "Japan Kitchen Notes | The Art of Japanese Everyday Living: Japan's Top 5 Picks", "Japan's Top 5 kitchen tools, storage ideas, crafted gifts and J-beauty, curated in Japan for shoppers in the US and worldwide.", body)
+</section>
+<div class="wrap">{FOLLOW}</div>'''
+    ld = {"@context": "https://schema.org", "@graph": [
+        {"@type": "WebSite", "name": SITE["name"], "url": B + "/"},
+        {"@type": "Organization", "name": SITE["name"], "url": B + "/", "logo": B + "/assets/icon.png", "sameAs": [SITE["x"], "https://www.pinterest.com/jpkitchennotes_jp/"]}]}
+    page("", "Japan Kitchen Notes | The Art of Japanese Everyday Living: Japan's Top 5 Picks", "Japan's Top 5 kitchen tools, storage ideas, crafted gifts and J-beauty, curated in Japan for shoppers in the US and worldwide.", body,
+         extra_head=f'<script type="application/ld+json">{json.dumps(ld)}</script>')
 
 os.makedirs(OUT, exist_ok=True)
 home2(); article(); legal()
