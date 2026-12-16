@@ -150,3 +150,18 @@ summary{font-weight:600;cursor:pointer;color:var(--sumi)}
   .item h2{font-size:26px}
   .sec{font-size:32px}
 }
+/* breadcrumb, share, follow (2026-12-16) */
+.crumbs{font-size:13px;color:var(--mute);margin:0 0 10px;letter-spacing:.02em}
+.crumbs a{color:var(--moss);text-decoration:none}
+.share{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:18px 0}
+.share span{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
+.sh{display:inline-block;font-size:13px;font-weight:600;text-decoration:none;padding:8px 14px;border:1px solid var(--line);border-radius:2px;color:var(--sumi);background:var(--paper)}
+.sh.pin{border-color:var(--shu);color:var(--shu)}
+.sh:hover{background:var(--sumi);color:var(--washi);border-color:var(--sumi)}
+.follow{display:flex;flex-wrap:wrap;gap:18px;align-items:center;justify-content:space-between;background:var(--sumi);color:var(--washi);padding:26px 28px;margin:36px 0}
+.follow h2{font-family:var(--serif);font-weight:500;color:var(--washi);margin:4px 0 6px;font-size:30px;line-height:1.2}
+.follow p{margin:0;max-width:520px}
+.follow .eyebrow{color:var(--gold);margin:0}
+.follow .btn{background:var(--gold);color:var(--sumi)}
+.follow .btn:hover{background:var(--washi)}
+@media (max-width:760px){.site-header nav a.nav-pin{display:none}}
